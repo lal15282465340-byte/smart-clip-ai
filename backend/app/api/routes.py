@@ -5,7 +5,7 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from app.models.schemas import Accepted, Options, Results, Status
 from app.services.media import InvalidVideo, probe
@@ -13,6 +13,32 @@ from app.services.pipeline import run
 
 router = APIRouter()
 LIMIT = 300 * 1024 * 1024
+
+
+class UploadLimit:
+    """Bound multipart spooling even if the client omits Content-Length."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] != "POST":
+            return await self.app(scope, receive, send)
+        remaining = LIMIT + 1024 * 1024  # allowance for multipart headers and fields
+        length = dict(scope["headers"]).get(b"content-length")
+        if length and length.isdigit() and (len(length) > 16 or int(length) > remaining):
+            response = JSONResponse({"detail": "上传请求过大"}, status_code=413)
+            return await response(scope, receive, send)
+
+        async def limited_receive():
+            nonlocal remaining
+            message = await receive()
+            remaining -= len(message.get("body", b""))
+            if remaining < 0:
+                raise HTTPException(413, "上传请求过大")
+            return message
+
+        await self.app(scope, limited_receive, send)
 
 
 @router.post("/api/videos", status_code=202, response_model=Accepted, summary="上传视频")
@@ -53,7 +79,11 @@ def upload(request: Request, file: UploadFile,
     except Exception:
         shutil.rmtree(folder, ignore_errors=True)
         raise
-    state.pool.submit(run, state.store, key)
+    try:
+        state.pool.submit(run, state.store, key)
+    except RuntimeError as exc:
+        state.store.update(key, "failed", 0, "任务队列不可用，请重新提交")
+        raise HTTPException(503, "任务队列不可用，请重新提交") from exc
     return Accepted(job_id=key)
 
 

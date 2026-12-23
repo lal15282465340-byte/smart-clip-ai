@@ -19,7 +19,8 @@ from app.store import Store
 def sample(tmp_path_factory):
     path = tmp_path_factory.mktemp("media") / "demo.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
-                    "color=size=160x90:rate=2", "-t", "60", str(path)], check=True)
+                    "color=size=160x90:rate=2", "-f", "lavfi", "-i", "sine=frequency=440",
+                    "-t", "60", "-c:a", "aac", str(path)], check=True)
     return path.read_bytes()
 
 
@@ -114,7 +115,8 @@ def test_real_dispatch_with_doubles(tmp_path, monkeypatch, sample, case):
         mp4, srt = base.with_suffix(".mp4"), base.with_suffix(".srt")
         if case != "missing":
             subprocess.run(["ffmpeg", "-v", "error", "-ss", str(start), "-i", video,
-                            "-t", str(end-start), str(mp4)], check=True)
+                            "-t", str(end-start), "-vf", "scale=720:1280", "-c:v", "libx264",
+                            "-pix_fmt", "yuv420p", "-c:a", "aac", str(mp4)], check=True)
             srt.write_text("1\n00:00:00,000 --> 00:00:01,000\n测试", encoding="utf-8")
         return dict(video_path=str(mp4), subtitle_path=str(srt), duration=end-start)
 
