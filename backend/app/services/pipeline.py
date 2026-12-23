@@ -5,7 +5,7 @@ from importlib import import_module
 from pathlib import Path
 
 from app.models.schemas import Analysis, Clip, Segment
-from app.services.media import probe
+from app.services.media import inspect_media
 
 FIXTURES = Path(__file__).resolve().parents[3] / "tests" / "fixtures"
 log = logging.getLogger(__name__)
@@ -62,7 +62,7 @@ def save(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def verify(result, folder, name, expected):
+def verify(result, folder, name, expected, ratio, source_audio):
     for field, ext in (("video_path", ".mp4"), ("subtitle_path", ".srt")):
         path = Path(result[field])
         if (not path.is_absolute() or path.resolve() != folder / (name + ext)
@@ -70,7 +70,14 @@ def verify(result, folder, name, expected):
             raise Problem("剪辑输出缺失或路径不符合约定")
     if not Path(result["subtitle_path"]).read_text(encoding="utf-8-sig").strip():
         raise Problem("字幕为空")
-    actual = probe(result["video_path"])
+    actual, stream, audio = inspect_media(result["video_path"])
+    size = (720, 1280) if ratio == "9:16" else (1280, 720)
+    if (stream["width"], stream["height"]) != size:
+        raise Problem("成品尺寸与请求比例不符")
+    if stream["codec_name"] != "h264" or stream.get("pix_fmt") != "yuv420p":
+        raise Problem("成品需使用 H.264 和 yuv420p")
+    if source_audio and "aac" not in audio:
+        raise Problem("原视频有音轨，成品缺少 AAC 音轨")
     if abs(actual - expected) > 0.5 or not math.isclose(
             actual, float(result["duration"]), abs_tol=0.5):
         raise Problem("导出视频时长与选片不一致")
@@ -102,6 +109,8 @@ def run(store, key):
             from app.services.analyze import analyze_transcript
             candidates = analyze_transcript(segments, options)
         analysis = Analysis.model_validate(candidates)
+        if mock:
+            analysis.clips = analysis.clips[:options["max_clips"]]
         intervals = select(analysis, segments, options["max_clips"])
         save(folder / "clips.json", analysis.model_dump())
         if not intervals:
@@ -119,11 +128,13 @@ def run(store, key):
             raise
         output = folder / "output"
         output.mkdir()
+        source_audio = bool(inspect_media(video)[2])
         clips = []
         for i, (candidate, (start, end)) in enumerate(zip(analysis.clips, intervals), 1):
             name = f"clip_{i:02d}"
             result = edit(video, start, end, segments, str(output), name, options)
-            duration = verify(result, output, name, end - start)
+            duration = verify(result, output, name, end - start,
+                              options["aspect_ratio"], source_audio)
             url = f"/outputs/{key}/{name}"
             clips.append(Clip(clip_id=name, title=candidate.title, reason=candidate.reason,
                               score=candidate.score, start=start, end=end, duration=duration,

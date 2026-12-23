@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 
-from app.api.routes import router
+from app.api.routes import UploadLimit, router
 from app.store import Store
 
 BASE = Path(__file__).resolve().parents[1]
@@ -27,6 +27,7 @@ def create_app(root=BASE / "data" / "jobs", mode=None):
             yield
 
     app = FastAPI(title="智剪 AI", version="1.0", lifespan=lifespan)
+    app.add_middleware(UploadLimit)
     app.include_router(router)
 
     @app.get("/", include_in_schema=False)
