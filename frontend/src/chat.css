@@ -1,0 +1,65 @@
+main.chat { min-height: 0; padding-bottom: max(22px, env(safe-area-inset-bottom)); justify-content: end }
+.chat .dock { flex: none; margin-top: 14px; z-index: 1 }
+.chat .dock::before { opacity: .5 }
+.chat .panel { padding-block: 14px 12px }
+.chat .entry { min-height: 68px }
+.chat .upload, .chat .attachment { height: 68px; width: 68px; gap: 3px; border-radius: 13px }
+.chat .actions { margin-top: 8px }
+.history { width: 100%; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain }
+.turn { margin: 12px auto 36px; font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; animation: appear .38s ease both }
+.turn:first-child { animation-delay: .22s }
+@keyframes appear { from { opacity: 0; transform: translateY(10px) } }
+.bubble {
+  margin-left: auto; background: #f6f2fa; padding: 14px 18px 10px; width: fit-content;
+  max-width: 82%; border-radius: 20px 20px 4px 20px;
+}
+.original { font-size: 13px; text-align: left; gap: 12px; max-width: 100% }
+.original .thumbnail { width: 56px; height: 42px; border-radius: 8px; flex: none }
+.bubble p { margin-top: 10px; white-space: pre-wrap }
+.reuse { margin: 8px 0 0 auto }
+.reuse:hover, .status button:hover, .filename button:hover { text-decoration: underline }
+.reply { margin-top: 26px; display: flex; align-items: flex-start; gap: 12px }
+.response { flex: 1; min-width: 0 }
+.status, .progress, .downloads, .score, .dialog-title { display: flex; align-items: center; gap: 9px; flex-wrap: wrap }
+.status { min-height: 28px }
+.status > span { flex: 1; min-width: 120px }
+.mock { font-size: 12px; color: #5a2d87; background: var(--tint); padding: 3px 8px; border-radius: 7px }
+small { display: block; color: #766985; font-size: 12px }
+.progress { font-size: 12px; color: #766985; margin-top: 12px }
+progress { flex: 1; max-width: 320px; min-width: 80px; appearance: none; height: 5px; border: 0; accent-color: var(--purple) }
+progress::-webkit-progress-bar { background: var(--tint); border-radius: 10px }
+progress::-webkit-progress-value { background: var(--purple); border-radius: 10px; transition: width .4s }
+.clip {
+  display: grid; grid-template-columns: 46% 1fr; gap: 18px; padding: 14px; align-items: center;
+  margin-top: 16px; border-radius: 20px; border: 1px solid #eae4f0; box-shadow: 0 5px 22px #35135508;
+}
+.clip.portrait { grid-template-columns: 32% 1fr }
+.clip video { display: block; min-width: 0; background: #19151c; width: 100%; aspect-ratio: 16/9; border-radius: 12px }
+.portrait video { aspect-ratio: 9/16 }
+.details { min-width: 0 }
+.details h3 { font-size: 17px; margin-bottom: 4px }
+.details p { margin: 12px 0; font-size: 14px; color: #554c61 }
+.score { font-size: 13px; color: var(--purple); gap: 5px }
+.downloads { margin-top: 16px; justify-content: flex-end; gap: 16px }
+.downloads a { color: #71667c; font-size: 13px; text-decoration: none }
+.downloads a:hover { text-decoration: underline }
+.downloads .mp4 { color: white; background: var(--purple); border-radius: 11px; padding: 8px 14px }
+dialog { width: min(760px, 94vw); border: 0; padding: 16px; border-radius: 20px; color: var(--deep) }
+dialog::backdrop { background: #1b0b2b88; backdrop-filter: blur(6px) }
+.dialog-title { justify-content: space-between; margin-bottom: 12px; flex-wrap: nowrap }
+.dialog-title button { padding: 8px; background: var(--tint); border-radius: 10px }
+dialog video { display: block; width: 100%; max-height: 72dvh; border-radius: 12px; background: black }
+@media (max-width: 680px) {
+  main.chat { padding-bottom: max(10px, env(safe-area-inset-bottom)) }
+  .reply { gap: 7px }
+  .reply img { width: 22px }
+  .clip, .clip.portrait { grid-template-columns: 1fr; padding: 10px; gap: 12px }
+  .portrait video { max-height: 45dvh }
+  .turn { margin-bottom: 20px }
+}
+@media (max-height: 560px) {
+  #app:has(.chat) header { display: none }
+  main.chat { min-height: 340px; padding-bottom: 6px }
+  .chat .dock { margin-top: 4px }
+  .chat .panel { padding-block: 8px }
+}
