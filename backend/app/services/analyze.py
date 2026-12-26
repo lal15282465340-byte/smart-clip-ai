@@ -31,8 +31,8 @@ RULES = {
 def _reserve(db, size):
     # Reserve before sending so concurrent jobs, timeouts and retries count.
     limit = int(os.getenv("LLM_CALL_LIMIT", "100"))
-    budget = float(os.getenv("LLM_BUDGET_CNY", "5"))
-    if not (1 <= limit <= 100 and 0 < budget <= 5):
+    budget = float(os.getenv("LLM_BUDGET_CNY", "3"))
+    if not (1 <= limit <= 100 and 0 < budget <= 3):
         raise Problem("请检查选片次数或预算配置")
     db.execute("""CREATE TABLE IF NOT EXISTS calls(
         id INTEGER PRIMARY KEY, created TEXT DEFAULT CURRENT_TIMESTAMP,

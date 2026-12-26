@@ -1,6 +1,6 @@
 # 智剪 AI 选片模块
 
-4 号 ormkorn 维护 `backend/app/services/analyze.py`。从 backend 运行 Python 3.11。请 2 号把已验证的 `openai==3.76.1` 加入公共依赖。测试使用仓库已有的 pytest、Pydantic 和 python-dotenv。
+4 号 ormkorn 维护 `backend/app/services/analyze.py`。从 backend 运行 Python 3.11。公共依赖已锁定 `openai==3.76.1`。测试使用仓库已有的 pytest、Pydantic 和 python-dotenv。
 
 ## 离线验证
 
@@ -10,11 +10,11 @@ python -m pip install -r requirements-test.txt openai==3.76.1
 python -m pytest -q ../tests/test_analyze.py
 ```
 
-默认不请求模型。全组回归需要 PATH 可用的 FFmpeg 和 ffprobe，执行 `python -m pytest -q backend_tests ../tests`。现有 CI 只收集 backend_tests，请 6 号另外运行选片测试。
+默认不请求模型。全组回归需要 PATH 可用的 FFmpeg 和 ffprobe，执行 `python -m pytest -q backend_tests ../tests`。CI 同时收集 backend_tests 和 tests，禁用付费测试。
 
 ## 真实验证
 
-在 backend/.env 本地填写 LLM_API_KEY、LLM_BASE_URL（百炼工作空间对应的 HTTPS OpenAI 兼容地址）、LLM_MODEL=qwen-plus。密钥与地域须匹配。检查账单和全组剩余额度，按机器分配 LLM_CALL_LIMIT 和 LLM_BUDGET_CNY。默认上限分别为 100 次、5 元，包含历史记录及重试。禁止提交 .env。整条流水线启用 CLIP_MODE=real，直接运行以下付费测试不受 CLIP_MODE 控制。
+在 backend/.env 本地填写 LLM_API_KEY、LLM_BASE_URL（百炼工作空间对应的 HTTPS OpenAI 兼容地址）、LLM_MODEL=qwen-plus。密钥与地域须匹配。检查账单和全组剩余额度，按机器分配 LLM_CALL_LIMIT 和 LLM_BUDGET_CNY。默认上限分别为 100 次、3 元（全组共用，切勿每台机器各用 3 元），包含历史记录及重试。禁止提交 .env。整条流水线启用 CLIP_MODE=real，直接运行以下付费测试不受 CLIP_MODE 控制。
 
 确认允许发送文本和付费后，在 backend 目录执行。每个用例最多两次请求，首次可把没有历史记录的测试机 LLM_CALL_LIMIT 设为 1。
 

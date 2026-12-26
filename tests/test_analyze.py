@@ -30,7 +30,7 @@ def send(tmp_path, monkeypatch):
     monkeypatch.setattr(ai, "LEDGER", tmp_path / "usage.db")
     monkeypatch.setattr(ai, "load_dotenv", lambda *_: None)
     for name, value in dict(API_KEY="private-token", BASE_URL="https://example.invalid/v1",
-                            MODEL="qwen-plus", CALL_LIMIT="100", BUDGET_CNY="5").items():
+                            MODEL="qwen-plus", CALL_LIMIT="100", BUDGET_CNY="3").items():
         monkeypatch.setenv("LLM_" + name, value)
     sdk = MagicMock()
     monkeypatch.setattr(ai, "OpenAI", sdk)
@@ -167,3 +167,10 @@ def test_sdk_serialization(tmp_path, monkeypatch):
 
     monkeypatch.setattr(DefaultHttpxClient, "send", intercept)
     assert ai.analyze_transcript(SEGMENTS, {}) == GOOD
+
+
+def test_reject_budget_over_team_limit(send, monkeypatch):
+    monkeypatch.setenv("LLM_BUDGET_CNY", "3.01")
+    with pytest.raises(ai.Problem, match="预算"):
+        ai.analyze_transcript(SEGMENTS, {})
+    send.assert_not_called()
