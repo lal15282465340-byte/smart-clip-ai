@@ -49,10 +49,41 @@ def _reserve(db, size):
                           (estimate,)).lastrowid
 
 
-def _parse(raw, segments, maximum):
+def _add_context(clip, segments):
+    """Keep the entire topic and add the least adjacent speech needed."""
+    first, last = clip.start_segment, clip.end_segment
+    if not 0 <= first <= last < len(segments):
+        return
+    start, end = segments[first]["start"], segments[last]["end"]
+    if not 5 <= end - start < 20:
+        return
+    choices = []
+    for i in range(first, -1, -1):
+        if i < first and segments[i+1]["start"] - segments[i]["end"] > 3:
+            break
+        left = segments[i]["start"]
+        if end - left > 30:
+            break
+        for j in range(last, len(segments)):
+            if j > last and segments[j]["start"] - segments[j-1]["end"] > 3:
+                break
+            right = segments[j]["end"]
+            if right - left > 30:
+                break
+            if right - left >= 20:
+                choices.append((right - left, abs((start-left) - (right-end)), i, j))
+                break
+    if choices:
+        _, _, clip.start_segment, clip.end_segment = min(choices)
+        clip.reason += "（已补充相邻语句以保留上下文）"
+
+
+def _parse(raw, segments, maximum, *, custom=False):
     result = Analysis.model_validate_json(raw, strict=True)
     if not result.clips and not result.message.strip():
         raise ValueError("missing reason")
+    if custom and len(result.clips) == 1:
+        _add_context(result.clips[0], segments)
     select(result, segments, maximum)
     return result.model_dump()
 
@@ -114,7 +145,8 @@ def _run(client, db, segments, opts):
             choice = response.choices[0]
             if choice.finish_reason != "stop":
                 raise ValueError("incomplete")
-            result = _parse(choice.message.content, segments, opts.max_clips)
+            result = _parse(choice.message.content, segments, opts.max_clips,
+                            custom=opts.mode == "custom")
         except (ValueError, IndexError, TypeError, AttributeError, Problem):
             if not attempt:
                 continue

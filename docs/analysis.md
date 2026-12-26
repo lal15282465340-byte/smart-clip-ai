@@ -46,3 +46,7 @@ try {
 ```powershell
 python -c "import sqlite3; db=sqlite3.connect('file:data/analysis_usage.sqlite3?mode=ro',uri=True); print(db.execute('SELECT state,count(*),sum(input_tokens),sum(output_tokens),sum(cny) FROM calls GROUP BY state').fetchall())"
 ```
+
+## 选片时长与上下文
+
+后端按每句真实时间计算合法的末句范围，给出最接近目标时长的建议。自定义模式仅返回一个 5 秒以上、不到 20 秒的片段时，保留原句并尝试补入相邻语句，选择总时长 20–30 秒的最短区间。补充时不跨越超过 3 秒的停顿，并在推荐理由中标明。仍不符合约定时执行原有校验与重试，不拼接不连续片段。

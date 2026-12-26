@@ -193,3 +193,17 @@ def test_duration_hint_on_retry(send):
 def test_no_legal_range(send):
     assert ai.analyze_transcript([SEGMENTS[0] | {"end": 91}], {})["clips"] == []
     send.assert_not_called()
+
+
+def test_custom_short_topic_uses_nearby_sentences(send):
+    send.return_value = reply({"clips": [CLIP | {"end_segment": 0}]})
+    out = ai.analyze_transcript(SEGMENTS, {"mode":"custom", "instruction":"决策树"})
+    assert out["clips"][0]["end_segment"] == 1
+    assert "上下文" in out["clips"][0]["reason"]
+    assert send.call_count == 1
+
+
+def test_context_respects_pause():
+    rows = [SEGMENTS[0], SEGMENTS[1] | {"start":20}]
+    with pytest.raises(ai.Problem):
+        ai._parse(json.dumps({"clips":[CLIP | {"end_segment":0}]}), rows, 1, custom=True)
