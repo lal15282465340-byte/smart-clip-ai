@@ -174,3 +174,22 @@ def test_reject_budget_over_team_limit(send, monkeypatch):
     with pytest.raises(ai.Problem, match="预算"):
         ai.analyze_transcript(SEGMENTS, {})
     send.assert_not_called()
+
+
+def test_end_ranges():
+    assert ai._end_ranges(SEGMENTS, 30) == [[0, 1, 3, 1], [1, 2, 3, 2], [2, 3, 3, 3]]
+    rows = [dict(start=0, end=20), dict(start=25, end=90), dict(start=90, end=91)]
+    assert ai._end_ranges(rows, 90) == [[0, 0, 1, 1], [1, 1, 2, 2]]
+
+
+def test_duration_hint_on_retry(send):
+    send.side_effect = [reply({"clips": [CLIP | {"end_segment": 0}]}), reply(GOOD)]
+    assert ai.analyze_transcript(SEGMENTS, {"target_duration":30}) == GOOD
+    messages = send.call_args.kwargs["messages"]
+    assert "end_ranges" in messages[0]["content"]
+    assert json.loads(messages[1]["content"])["end_ranges"][0] == [0, 1, 3, 1]
+
+
+def test_no_legal_range(send):
+    assert ai.analyze_transcript([SEGMENTS[0] | {"end": 91}], {})["clips"] == []
+    send.assert_not_called()
